@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Rust URL Shortener</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #141a33;
+      --accent: #4fd1c5;
+      --accent-soft: rgba(79, 209, 197, 0.15);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --danger: #f97373;
+      --border: #1f2937;
+      --input-bg: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e293b 0, #020617 55%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 960px;
+      background: linear-gradient(145deg, #020617 0, #0b1020 40%, #020617 100%);
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.9);
+      padding: 24px 28px 28px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-block {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 30% 20%, #4fd1c5 0, #0ea5e9 40%, #020617 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0b1020;
+      font-weight: 700;
+      font-size: 20px;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.8),
+        0 12px 30px rgba(15, 23, 42, 0.9);
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      font-size: 11px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 800px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 16px;
+      border: 1px solid rgba(30, 64, 175, 0.35);
+      padding: 16px 16px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        radial-gradient(circle at 0 0, rgba(79, 209, 197, 0.08) 0, transparent 50%),
+        radial-gradient(circle at 100% 0, rgba(56, 189, 248, 0.08) 0, transparent 50%);
+      opacity: 0.9;
+      pointer-events: none;
+    }
+
+    .card-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pill {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .pill-icon {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease,
+        background 0.15s ease;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(79, 209, 197, 0.5);
+      background: #020617;
+    }
+
+    .input::placeholder {
+      color: rgba(148, 163, 184, 0.7);
+    }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      background: linear-gradient(135deg, #4fd1c5, #0ea5e9);
+      color: #020617;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.9);
+      transition: transform 0.1s ease, box-shadow 0.1s ease,
+        filter 0.1s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.95);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.9);
+    }
+
+    .btn-secondary {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      filter: none;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-icon {
+      font-size: 14px;
+    }
+
+    .output-block {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .output-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .output-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(148, 163, 184, 0.9);
+    }
+
+    .output-value {
+      font-size: 13px;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .status {
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.7);
+    }
+
+    .status-dot.ok {
+      background: var(--accent);
+    }
+
+    .status-dot.err {
+      background: var(--danger);
+    }
+
+    .status.err {
+      color: var(--danger);
+    }
+
+    .ai-output {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      border: 1px dashed rgba(79, 209, 197, 0.5);
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 12px;
+      color: var(--muted);
+      max-height: 140px;
+      overflow-y: auto;
+    }
+
+    .ai-output-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(148, 163, 184, 0.9);
+      margin-bottom: 4px;
+    }
+
+    .ai-output-body {
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .history-list {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      padding: 7px 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(30, 64, 175, 0.4);
+      background: rgba(15, 23, 42, 0.9);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .history-short {
+      font-size: 11px;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .history-meta {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .history-original {
+      font-size: 10px;
+      color: rgba(148, 163, 184, 0.9);
+      word-break: break-all;
+    }
+
+    .history-ai {
+      font-size: 10px;
+      color: rgba(148, 163, 184, 0.8);
+      margin-top: 2px;
+    }
+
+    .tiny-btn {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .tiny-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title-block">
+        <div class="logo">R</div>
+        <div>
+          <div class="title">AI Rust URL Shortener</div>
+          <div class="subtitle">
+            Local‑first, Rust backend, AI‑assisted link intelligence.
+          </div>
+        </div>
+      </div>
+      <div class="badge">
+        <span class="badge-dot"></span>
+        <span>Backend: Rust · Frontend: HTML/JS · AI‑ready</span>
+      </div>
+    </div>
+
+    <div class="layout">
+      <!-- Left: Shorten + AI explain -->
+      <div class="card">
+        <div class="card-inner">
+          <div class="card-header">
+            <div class="card-title">Shorten URL</div>
+            <div class="pill">
+              <span class="pill-icon">⚙</span>
+              <span>POST /api/shorten · /api/explain</span>
+            </div>
+          </div>
+
+          <label class="field-label" for="url-input">Long URL</label>
+          <div class="input-row">
+            <input
+              id="url-input"
+              class="input"
+              type="url"
+              placeholder="https://example.com/very/long/path?with=query&params=1"
+            />
+            <button id="shorten-btn" class="btn">
+              <span class="btn-icon">⚡</span>
+              <span>Shorten</span>
+            </button>
+          </div>
+
+          <label class="field-label" for="alias-input">
+            Custom alias (optional)
+          </label>
+          <div class="input-row">
+            <input
+              id="alias-input"
+              class="input"
+              type="text"
+              placeholder="my‑campaign‑link"
+            />
+            <button id="ai-explain-btn" class="btn-secondary">
+              <span class="btn-icon">🤖</span>
+              <span>AI explain</span>
+            </button>
+          </div>
+
+          <div id="short-output" class="output-block" style="display:none;">
+            <div class="output-row">
+              <div>
+                <div class="output-label">Short URL</div>
+                <div id="short-url" class="output-value"></div>
+              </div>
+              <button id="copy-short-btn" class="copy-btn">
+                <span>Copy</span>
+              </button>
+            </div>
+            <div class="status" id="short-status">
+              <span class="status-dot ok"></span>
+              <span>Generated by Rust backend</span>
+            </div>
+          </div>
+
+          <div id="ai-output" class="ai-output" style="display:none;">
+            <div class="ai-output-title">AI link summary</div>
+            <div id="ai-output-body" class="ai-output-body"></div>
+          </div>
+
+          <div id="main-status" class="status">
+            <span class="status-dot"></span>
+            <span>Ready · No network calls yet</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: History / analytics -->
+      <div class="card">
+        <div class="card-inner">
+          <div class="card-header">
+            <div class="card-title">Recent links</div>
+            <button id="clear-history-btn" class="tiny-btn">
+              Clear local history
+            </button>
+          </div>
+
+          <div class="history-list" id="history-list">
+            <!-- Filled by JS -->
+          </div>
+
+          <div class="status" style="margin-top:10px;">
+            <span class="status-dot ok"></span>
+            <span>History stored only in your browser (localStorage).</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- CONFIG: adjust to your Rust backend endpoints ---
+    const API_BASE = ""; // e.g. "" or "http://localhost:8080"
+    const SHORTEN_ENDPOINT = "/api/shorten";
+    const EXPLAIN_ENDPOINT = "/api/explain";
+
+    // Expected Rust backend contracts (example):
+    // POST /api/shorten
+    //   body: { url: string, alias?: string }
+    //   response: { short_url: string, id: string }
+    //
+    // POST /api/explain
+    //   body: { url: string }
+    //   response: { summary: string }
+
+    const urlInput = document.getElementById("url-input");
+    const aliasInput = document.getElementById("alias-input");
+    const shortenBtn = document.getElementById("shorten-btn");
+    const aiExplainBtn = document.getElementById("ai-explain-btn");
+    const shortOutput = document.getElementById("short-output");
+    const shortUrlEl = document.getElementById("short-url");
+    const copyShortBtn = document.getElementById("copy-short-btn");
+    const aiOutput = document.getElementById("ai-output");
+    const aiOutputBody = document.getElementById("ai-output-body");
+    const mainStatus = document.getElementById("main-status");
+    const historyList = document.getElementById("history-list");
+    const clearHistoryBtn = document.getElementById("clear-history-btn");
+
+    function setStatus(text, type = "idle") {
+      mainStatus.querySelector("span:nth-child(2)").textContent = text;
+      const dot = mainStatus.querySelector(".status-dot");
+      dot.classList.remove("ok", "err");
+      if (type === "ok") dot.classList.add("ok");
+      if (type === "err") dot.classList.add("err");
+    }
+
+    function loadHistory() {
+      historyList.innerHTML = "";
+      const raw = localStorage.getItem("ai_rust_short_history");
+      if (!raw) return;
+      let items;
+      try {
+        items = JSON.parse(raw);
+      } catch {
+        return;
+      }
+      items.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "history-item";
+
+        const top = document.createElement("div");
+        top.className = "history-top";
+
+        const short = document.createElement("div");
+        short.className = "history-short";
+        short.textContent = item.short_url;
+
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+        meta.textContent = item.created_at || "local entry";
+
+        top.appendChild(short);
+        top.appendChild(meta);
+
+        const original = document.createElement("div");
+        original.className = "history-original";
+        original.textContent = item.url;
+
+        div.appendChild(top);
+        div.appendChild(original);
+
+        if (item.summary) {
+          const ai = document.createElement("div");
+          ai.className = "history-ai";
+          ai.textContent = item.summary;
+          div.appendChild(ai);
+        }
+
+        historyList.appendChild(div);
+      });
+    }
+
+    function saveHistory(entry) {
+      const raw = localStorage.getItem("ai_rust_short_history");
+      let items = [];
+      if (raw) {
+        try {
+          items = JSON.parse(raw);
+        } catch {
+          items = [];
+        }
+      }
+      items.unshift({
+        url: entry.url,
+        short_url: entry.short_url,
+        summary: entry.summary || null,
+        created_at: new Date().toLocaleString(),
+      });
+      items = items.slice(0, 50);
+      localStorage.setItem("ai_rust_short_history", JSON.stringify(items));
+      loadHistory();
+    }
+
+    async function callBackend(path, payload) {
+      const url = API_BASE + path;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(
+          "Backend error " + res.status + (text ? ": " + text : "")
+        );
+      }
+      return res.json();
+    }
+
+    shortenBtn.addEventListener("click", async () => {
+      const url = urlInput.value.trim();
+      const alias = aliasInput.value.trim() || undefined;
+
+      if (!url) {
+        setStatus("Please enter a URL to shorten.", "err");
+        return;
+      }
+
+      setStatus("Calling Rust backend /api/shorten …");
+      shortOutput.style.display = "none";
+
+      try {
+        const data = await callBackend(SHORTEN_ENDPOINT, { url, alias });
+        const shortUrl = data.short_url || "";
+        shortUrlEl.textContent = shortUrl;
+        shortOutput.style.display = shortUrl ? "flex" : "none";
+        setStatus("Short URL generated.", "ok");
+
+        saveHistory({
+          url,
+          short_url: shortUrl,
+          summary: null,
+        });
+      } catch (err) {
+        console.error(err);
+        setStatus("Failed to shorten URL: " + err.message, "err");
+      }
+    });
+
+    aiExplainBtn.addEventListener("click", async () => {
+      const url = urlInput.value.trim();
+      if (!url) {
+        setStatus("Enter a URL first, then ask AI to explain.", "err");
+        return;
+      }
+
+      setStatus("Calling Rust AI backend /api/explain …");
+      aiOutput.style.display = "none";
+
+      try {
+        const data = await callBackend(EXPLAIN_ENDPOINT, { url });
+        const summary = data.summary || "No summary returned.";
+        aiOutputBody.textContent = summary;
+        aiOutput.style.display = "block";
+        setStatus("AI explanation received.", "ok");
+
+        // Update last history entry if same URL
+        const raw = localStorage.getItem("ai_rust_short_history");
+        if (raw) {
+          let items;
+          try {
+            items = JSON.parse(raw);
+          } catch {
+            items = [];
+          }
+          if (items.length > 0) {
+            const idx = items.findIndex((i) => i.url === url);
+            if (idx >= 0) {
+              items[idx].summary = summary;
+              localStorage.setItem(
+                "ai_rust_short_history",
+                JSON.stringify(items)
+              );
+              loadHistory();
+            }
+          }
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus("Failed to get AI explanation: " + err.message, "err");
+      }
+    });
+
+    copyShortBtn.addEventListener("click", async () => {
+      const text = shortUrlEl.textContent.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus("Short URL copied to clipboard.", "ok");
+      } catch {
+        setStatus("Could not copy to clipboard.", "err");
+      }
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      localStorage.removeItem("ai_rust_short_history");
+      loadHistory();
+      setStatus("Local history cleared.", "ok");
+    });
+
+    // Initial load
+    loadHistory();
+  </script>
+</body>
+</html>
